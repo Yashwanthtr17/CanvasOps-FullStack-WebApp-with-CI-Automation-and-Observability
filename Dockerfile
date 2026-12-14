@@ -1,18 +1,21 @@
 FROM php:8.2-apache
 
-# Install PostgreSQL client dev headers so PHP can build the pdo_pgsql extension
-RUN apt-get update && apt-get install -y libpq-dev curl && rm -rf /var/lib/apt/lists/*
+# Install the PostgreSQL client library and curl (for the healthcheck),
+# build the PDO PostgreSQL extension, then remove the compiler headers.
+# Doing this in one layer keeps the final image smaller and avoids extra layers.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends libpq-dev libpq5 curl \
+    && docker-php-ext-install pdo pdo_pgsql \
+    && apt-get purge -y --auto-remove libpq-dev \
+    && rm -rf /var/lib/apt/lists/*
 
-# Install PostgreSQL PDO extension so PHP can talk to Postgres
-RUN docker-php-ext-install pdo pdo_pgsql
+# Add basic security headers and hide the PHP/Apache version banners.
+COPY apache/security.conf /etc/apache2/conf-available/security.conf
+RUN a2enmod headers \
+    && a2enconf security \
+    && echo 'expose_php=Off' > /usr/local/etc/php/conf.d/security.ini
 
-# Enable Apache mod_rewrite for clean URLs
-RUN a2enmod rewrite
-
-# Point Apache document root at the app folder (index.php is at the root)
-ENV APACHE_DOCUMENT_ROOT /var/www/html
-RUN sed -ri -e 's!/var/www/html!${APACHE_DOCUMENT_ROOT}!g' /etc/apache2/sites-available/*.conf \
-    && sed -ri -e 's!/var/www/!${APACHE_DOCUMENT_ROOT}!g' /etc/apache2/apache2.conf /etc/apache2/conf-available/*.conf
-
-# Copy application source into the container
+# The official image already uses /var/www/html as Apache's document root.
 COPY src/ /var/www/html/
+
+EXPOSE 80
