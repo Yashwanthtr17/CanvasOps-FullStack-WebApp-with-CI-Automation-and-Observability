@@ -1,0 +1,7 @@
+# Keep the Grafana build context limited to provisioning files.
+*
+!Dockerfile
+!provisioning
+!provisioning/**
+!dashboards
+!dashboards/**

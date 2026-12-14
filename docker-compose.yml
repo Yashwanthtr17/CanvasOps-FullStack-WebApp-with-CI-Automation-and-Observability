@@ -62,6 +62,7 @@ services:
       DB_NAME: ${DB_NAME:-paintings_hall-db}
       DB_USER: ${DB_USER:-yashu}
       DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD must be set in .env}
+      DB_SSLMODE: ${DB_SSLMODE:-disable}
     volumes:
       - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
       - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro

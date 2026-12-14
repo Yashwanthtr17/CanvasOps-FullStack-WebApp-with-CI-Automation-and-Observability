@@ -113,7 +113,13 @@ if [ -n "${GRAFANA_ADMIN_PASSWORD}" ]; then
     assert_contains "Grafana is healthy" "${GRAFANA_HEALTH}" '"database"[[:space:]]*:[[:space:]]*"ok"'
 
     DS_HEALTH="$(curl -s -u "${GRAFANA_ADMIN_USER}:${GRAFANA_ADMIN_PASSWORD}" "${GRAFANA_URL}/api/datasources/uid/paintings-postgres/health" || true)"
-    assert_contains "Grafana PostgreSQL datasource is healthy" "${DS_HEALTH}" '"status":"OK"'
+    DS_CONFIG="$(curl -s -u "${GRAFANA_ADMIN_USER}:${GRAFANA_ADMIN_PASSWORD}" "${GRAFANA_URL}/api/datasources/uid/paintings-postgres" || true)"
+    if printf '%s' "${DS_HEALTH}" | grep -q '"status":"OK"' \
+        && printf '%s' "${DS_CONFIG}" | grep -q "\"jsonData\":{[^}]*\"database\":\"${DB_NAME}\""; then
+        pass "Grafana PostgreSQL datasource is healthy"
+    else
+        fail "Grafana PostgreSQL datasource is healthy (database '${DB_NAME}' must be set in jsonData)"
+    fi
 
     DASHBOARDS="$(curl -s -u "${GRAFANA_ADMIN_USER}:${GRAFANA_ADMIN_PASSWORD}" "${GRAFANA_URL}/api/search?query=Paintings%20Hall" || true)"
     assert_contains "Grafana dashboard is provisioned" "${DASHBOARDS}" '"uid":"paintings-hall-overview"'

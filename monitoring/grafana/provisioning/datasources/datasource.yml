@@ -7,11 +7,11 @@ datasources:
     access: proxy
     url: ${DB_HOST}:${DB_PORT}
     user: ${DB_USER}
-    database: ${DB_NAME}
     isDefault: true
     editable: true
     secureJsonData:
       password: ${DB_PASSWORD}
     jsonData:
-      sslmode: disable
+      database: ${DB_NAME}
+      sslmode: ${DB_SSLMODE}
       postgresVersion: 1500

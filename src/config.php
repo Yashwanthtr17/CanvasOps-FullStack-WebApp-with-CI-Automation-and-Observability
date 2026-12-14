@@ -8,8 +8,9 @@ if (!function_exists('getDb')) {
         $dbname = getenv('DB_NAME') ?: 'paintings_hall-db';
         $user = getenv('DB_USER') ?: 'yashu';
         $pass = getenv('DB_PASSWORD') ?: '';
+        $sslmode = getenv('DB_SSLMODE') ?: 'prefer';
 
-        $dsn = "pgsql:host={$host};port={$port};dbname={$dbname}";
+        $dsn = "pgsql:host={$host};port={$port};dbname={$dbname};sslmode={$sslmode}";
         $options = [
             PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
             PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
