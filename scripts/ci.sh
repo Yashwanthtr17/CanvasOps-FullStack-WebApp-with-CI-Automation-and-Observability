@@ -1,26 +1,51 @@
 #!/usr/bin/env bash
+# CanvasOps CI helper.
+#
+# Run all phases locally:       bash scripts/ci.sh
+# Run one phase for Jenkins:    bash scripts/ci.sh prepare
+# Available phases: all, check, prepare, build, lint, start, test, cleanup
+
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "${ROOT_DIR}" || exit 1
 
-COMPOSE_PROJECT_NAME="paintings-hall-ci"
-CI_ENV_FILE=".env.ci"
-LOG_FILE="compose-logs.txt"
-APP_PORT="${APP_PORT:-18081}"
-GRAFANA_PORT="${GRAFANA_PORT:-13000}"
-DB_PORT="${DB_PORT:-15432}"
-BASE_URL="http://localhost:${APP_PORT}"
-GRAFANA_URL="http://localhost:${GRAFANA_PORT}"
+# Never let local .env values leak into the isolated CI stack.
+unset DB_NAME DB_USER DB_PASSWORD DB_SSLMODE \
+    GRAFANA_ADMIN_USER GRAFANA_ADMIN_PASSWORD \
+    APP_PORT GRAFANA_PORT DB_PORT 2>/dev/null || true
 
-# CI uses its own generated credentials, never the local .env.
-unset DB_NAME DB_USER DB_PASSWORD GRAFANA_ADMIN_USER GRAFANA_ADMIN_PASSWORD
+readonly COMPOSE_PROJECT_NAME="paintings-hall-ci"
+export COMPOSE_PROJECT_NAME
+readonly CI_ENV_FILE=".env.ci"
+readonly LOG_FILE="compose-logs.txt"
+readonly APP_PORT="${CI_APP_PORT:-18081}"
+readonly GRAFANA_PORT="${CI_GRAFANA_PORT:-13000}"
+readonly DB_PORT="${CI_DB_PORT:-15432}"
+readonly BASE_URL="http://localhost:${APP_PORT}"
+readonly GRAFANA_URL="http://localhost:${GRAFANA_PORT}"
+readonly READY_TIMEOUT="${CI_READY_TIMEOUT:-180}"
+
+log() {
+    printf '==> %s\n' "$*"
+}
+
+die() {
+    printf 'ERROR: %s\n' "$*" >&2
+    exit 1
+}
+
+require_command() {
+    if ! command -v "$1" >/dev/null 2>&1; then
+        die "$1 is required."
+    fi
+}
 
 compose() {
     docker compose -p "${COMPOSE_PROJECT_NAME}" --env-file "${CI_ENV_FILE}" "$@"
 }
 
-gen_password() {
+generate_password() {
     if command -v openssl >/dev/null 2>&1; then
         openssl rand -hex 24
     else
@@ -28,14 +53,64 @@ gen_password() {
     fi
 }
 
+check_docker() {
+    log "Checking Docker"
+    require_command docker
+    require_command curl
+
+    docker --version
+    docker compose version
+
+    if ! docker info >/dev/null 2>&1; then
+        printf 'ERROR: Jenkins cannot access Docker.\n' >&2
+        printf 'Linux: sudo usermod -aG docker jenkins && sudo systemctl restart jenkins\n' >&2
+        printf 'Windows: enable Docker Desktop WSL integration for your distro.\n' >&2
+        return 1
+    fi
+}
+
+prepare_environment() {
+    log "Creating temporary CI credentials"
+    umask 077
+
+    cat > "${CI_ENV_FILE}" <<EOF
+DB_NAME=paintings_hall-db
+DB_USER=yashu
+DB_PASSWORD=$(generate_password)
+GRAFANA_ADMIN_USER=yashu
+GRAFANA_ADMIN_PASSWORD=$(generate_password)
+APP_PORT=${APP_PORT}
+GRAFANA_PORT=${GRAFANA_PORT}
+DB_PORT=${DB_PORT}
+EOF
+
+    chmod 600 "${CI_ENV_FILE}"
+
+    log "Validating Docker Compose"
+    compose config --quiet
+}
+
+build_image() {
+    log "Building the application image"
+    compose build
+}
+
+lint_php() {
+    log "Checking PHP syntax"
+    compose run -T --rm --no-deps app \
+        sh -c 'find /var/www/html -name "*.php" -print0 | xargs -0 -n1 php -l'
+}
+
 wait_for() {
     local url="$1"
-    local timeout="${2:-120}"
+    local timeout="${2:-${READY_TIMEOUT}}"
     local elapsed=0
+    local code
 
     echo "Waiting for ${url} (timeout: ${timeout}s)..."
     while [ "${elapsed}" -lt "${timeout}" ]; do
-        if [ "$(curl -s -o /dev/null -w '%{http_code}' "${url}" 2>/dev/null || true)" = "200" ]; then
+        code="$(curl -s --max-time 5 -o /dev/null -w '%{http_code}' "${url}" 2>/dev/null || true)"
+        if [ "${code}" = "200" ]; then
             echo "Ready: ${url}"
             return 0
         fi
@@ -43,75 +118,108 @@ wait_for() {
         sleep 1
     done
 
-    echo "ERROR: timed out waiting for ${url}" >&2
+    printf 'ERROR: timed out waiting for %s\n' "${url}" >&2
     return 1
 }
 
-cleanup() {
-    status=$?
+start_stack() {
+    log "Starting the isolated stack"
+    compose up -d
+
+    if ! wait_for "${BASE_URL}" 180; then
+        compose logs --no-color || true
+        return 1
+    fi
+
+    if ! wait_for "${GRAFANA_URL}/api/health" 120; then
+        compose logs --no-color || true
+        return 1
+    fi
+}
+
+run_smoke_tests() {
+    log "Running smoke tests"
+    ENV_FILE="${CI_ENV_FILE}" \
+    COMPOSE_ENV_FILE="${CI_ENV_FILE}" \
+    bash "${ROOT_DIR}/tests/smoke.sh"
+}
+
+write_compose_logs() {
+    if [ -f "${CI_ENV_FILE}" ] && docker info >/dev/null 2>&1; then
+        {
+            compose ps -a
+            compose logs --no-color
+        } > "${LOG_FILE}" 2>&1 || true
+    else
+        printf 'No CI stack logs were available.\n' > "${LOG_FILE}"
+    fi
+}
+
+remove_ci_stack() {
+    if [ -f "${CI_ENV_FILE}" ] && docker info >/dev/null 2>&1; then
+        compose down -v --remove-orphans >/dev/null 2>&1 || true
+    fi
+    rm -f "${CI_ENV_FILE}"
+}
+
+cleanup_ci() {
+    local status="${1:-0}"
     trap - EXIT
 
     echo
-    echo "==> Saving container logs"
-    {
-        compose ps -a
-        compose logs --no-color
-    } > "${LOG_FILE}" 2>&1 || true
+    log "Saving container logs"
+    write_compose_logs
 
-    echo "==> Removing the CI stack"
-    compose down -v --remove-orphans >/dev/null 2>&1 || true
-    rm -f "${CI_ENV_FILE}"
+    log "Removing the CI stack"
+    remove_ci_stack
 
-    exit "${status}"
+    log "CI cleanup complete"
+    return "${status}"
 }
-trap cleanup EXIT
 
-echo "==> Checking Docker"
-for cmd in docker curl; do
-    if ! command -v "${cmd}" >/dev/null 2>&1; then
-        echo "ERROR: ${cmd} is required." >&2
-        exit 1
-    fi
-done
-docker --version
-docker compose version
-docker info >/dev/null
+run_all() {
+    rc=0
+    trap 'rc=$?; cleanup_ci "$rc" || true; exit "$rc"' EXIT
 
-echo "==> Creating temporary CI credentials"
-umask 077
-{
-    echo "DB_NAME=paintings_hall-db"
-    echo "DB_USER=yashu"
-    echo "DB_PASSWORD=$(gen_password)"
-    echo "GRAFANA_ADMIN_USER=yashu"
-    echo "GRAFANA_ADMIN_PASSWORD=$(gen_password)"
-    echo "APP_PORT=${APP_PORT}"
-    echo "GRAFANA_PORT=${GRAFANA_PORT}"
-    echo "DB_PORT=${DB_PORT}"
-} > "${CI_ENV_FILE}"
-chmod 600 "${CI_ENV_FILE}"
+    check_docker
+    prepare_environment
+    build_image
+    lint_php
+    start_stack
+    run_smoke_tests
 
-echo "==> Validating Docker Compose"
-compose config --quiet
+    echo
+    echo "CI passed."
+    echo "Logs saved to ${LOG_FILE}"
+}
 
-echo "==> Building the application image"
-compose build
-
-echo "==> Checking PHP syntax"
-compose run -T --rm --no-deps app \
-    sh -c 'find /var/www/html -name "*.php" -print0 | xargs -0 -n1 php -l'
-
-echo "==> Starting the stack"
-compose up -d
-wait_for "${BASE_URL}" 180
-wait_for "${GRAFANA_URL}/api/health" 120
-
-echo "==> Running smoke tests"
-ENV_FILE="${CI_ENV_FILE}" \
-COMPOSE_ENV_FILE="${CI_ENV_FILE}" \
-COMPOSE_PROJECT_NAME="${COMPOSE_PROJECT_NAME}" \
-bash "${ROOT_DIR}/tests/smoke.sh"
-
-echo
-echo "CI passed."
-echo "Logs saved to ${LOG_FILE}"
+case "${1:-all}" in
+    all)
+        run_all
+        ;;
+    check)
+        check_docker
+        ;;
+    prepare)
+        prepare_environment
+        ;;
+    build)
+        build_image
+        ;;
+    lint)
+        lint_php
+        ;;
+    start)
+        start_stack
+        ;;
+    test)
+        run_smoke_tests
+        ;;
+    cleanup)
+        cleanup_ci 0
+        ;;
+    *)
+        echo "Usage: $0 [all|check|prepare|build|lint|start|test|cleanup]" >&2
+        exit 2
+        ;;
+esac
