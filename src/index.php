@@ -8,43 +8,60 @@ $total = 0;
 $artistCount = 0;
 $yearRange = '—';
 
+// One escaping helper keeps every value that reaches HTML safe.
+$escape = static fn (mixed $value): string => htmlspecialchars(
+    (string) $value,
+    ENT_QUOTES | ENT_SUBSTITUTE,
+    'UTF-8'
+);
+
 try {
     $pdo = getDb();
-    $stmt = $pdo->query("SELECT id, title, artist, year, image_url, description, created_at FROM paintings ORDER BY created_at DESC");
-    $paintings = $stmt->fetchAll(PDO::FETCH_ASSOC);
+    $statement = $pdo->query(
+        'SELECT id, title, artist, year, image_url, description, created_at
+         FROM paintings
+         ORDER BY created_at DESC'
+    );
+    $paintings = $statement->fetchAll();
 
     $total = count($paintings);
+    $artists = [];
+    $years = [];
 
-    $artists = array_filter(array_map(
-        static fn(array $painting): string => trim((string) ($painting['artist'] ?? '')),
-        $paintings
-    ));
-    $artistCount = count(array_unique($artists));
+    foreach ($paintings as $painting) {
+        $artist = trim((string) ($painting['artist'] ?? ''));
+        if ($artist !== '') {
+            $artists[$artist] = true;
+        }
 
-    $years = array_filter(array_map(
-        static fn(array $painting): int => (int) ($painting['year'] ?? 0),
-        $paintings
-    ), static fn(int $year): bool => $year > 0);
-    $yearRange = $years ? min($years) . '–' . max($years) : '—';
+        $year = (int) ($painting['year'] ?? 0);
+        if ($year > 0) {
+            $years[] = $year;
+        }
+    }
 
-    if (!$paintings) {
+    $artistCount = count($artists);
+    $yearRange = $years !== [] ? min($years) . '–' . max($years) : '—';
+
+    if ($paintings === []) {
         $rows = '<div class="empty-state"><strong>No paintings yet</strong>Add the first painting using the form.</div>';
     }
 
     foreach ($paintings as $painting) {
         $id = (int) $painting['id'];
-        $title = htmlspecialchars($painting['title'] ?? '', ENT_QUOTES, 'UTF-8');
-        $artist = htmlspecialchars($painting['artist'] ?? '', ENT_QUOTES, 'UTF-8');
-        $year = !empty($painting['year']) ? htmlspecialchars((string) $painting['year'], ENT_QUOTES, 'UTF-8') : '';
-        $imageUrl = !empty($painting['image_url']) ? htmlspecialchars($painting['image_url'], ENT_QUOTES, 'UTF-8') : '';
-        $description = !empty($painting['description'])
-            ? nl2br(htmlspecialchars($painting['description'], ENT_QUOTES, 'UTF-8'))
-            : '';
+        $title = $escape($painting['title'] ?? '');
+        $artist = $escape($painting['artist'] ?? '');
+        $yearValue = $painting['year'] ?? null;
+        $year = $yearValue !== null && $yearValue !== '' ? $escape($yearValue) : '';
+        $imageUrlValue = trim((string) ($painting['image_url'] ?? ''));
+        $imageUrl = $imageUrlValue !== '' ? $escape($imageUrlValue) : '';
+        $descriptionValue = trim((string) ($painting['description'] ?? ''));
+        $description = $descriptionValue !== '' ? nl2br($escape($descriptionValue)) : '';
 
-        $imageTag = $imageUrl
-            ? '<img src="' . $imageUrl . '" alt="' . $title . '" class="painting-image" loading="lazy">'
+        $imageTag = $imageUrl !== ''
+            ? '<img src="' . $imageUrl . '" alt="' . $title . '" class="painting-image" loading="lazy" decoding="async">'
             : '<div class="painting-image-placeholder">No image</div>';
-        $yearBadge = $year ? '<span class="painting-year-badge">' . $year . '</span>' : '';
+        $yearBadge = $year !== '' ? '<span class="painting-year-badge">' . $year . '</span>' : '';
         $descriptionHtml = '<p class="painting-description">' . $description . '</p>';
         $deleteButton = '<button type="button" class="painting-delete" data-id="' . $id . '" aria-label="Delete ' . $title . '" title="Delete painting">'
             . '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>'
@@ -65,8 +82,8 @@ try {
 </article>
 HTML;
     }
-} catch (Throwable $e) {
-    error_log('Failed to load paintings: ' . $e->getMessage());
+} catch (Throwable $exception) {
+    error_log('Failed to load paintings: ' . $exception->getMessage());
     http_response_code(500);
     $rows = '<div class="empty-state empty-state-error"><strong>Unable to load paintings</strong>Please try again later.</div>';
 }
@@ -119,7 +136,7 @@ HTML;
                     <span class="stat-label">Artists</span>
                 </div>
                 <div class="stat">
-                    <span class="stat-value" id="stat-years"><?php echo htmlspecialchars($yearRange, ENT_QUOTES, 'UTF-8'); ?></span>
+                    <span class="stat-value" id="stat-years"><?php echo $escape($yearRange); ?></span>
                     <span class="stat-label">Years</span>
                 </div>
             </div>
@@ -134,7 +151,7 @@ HTML;
                     </div>
                     <span class="section-meta" id="gallery-count"><?php echo $total; ?> <?php echo $total === 1 ? 'piece' : 'pieces'; ?></span>
                 </div>
-                <div class="gallery" id="gallery">
+                <div class="gallery" id="gallery" aria-busy="false">
                     <?php echo $rows; ?>
                 </div>
             </section>
@@ -144,7 +161,7 @@ HTML;
                 <h2 id="form-heading">New painting</h2>
                 <p class="form-intro">A title and artist are all you need to get started.</p>
 
-                <form id="add-painting-form" novalidate>
+                <form id="add-painting-form" aria-describedby="form-message" novalidate>
                     <div class="form-group">
                         <label for="title">Title <span class="required">*</span></label>
                         <input type="text" id="title" name="title" placeholder="The Starry Night" required maxlength="255">
@@ -158,7 +175,7 @@ HTML;
                     <div class="form-row">
                         <div class="form-group">
                             <label for="year">Year</label>
-                            <input type="number" id="year" name="year" placeholder="1889" min="0" max="9999">
+                            <input type="number" id="year" name="year" placeholder="1889" min="0" max="9999" inputmode="numeric">
                         </div>
                         <div class="form-group">
                             <label for="image_url">Image URL</label>
@@ -175,7 +192,7 @@ HTML;
                 </form>
 
                 <p class="form-note">Stored in PostgreSQL · Visualized in Grafana</p>
-                <div id="form-message" role="alert" aria-live="polite"></div>
+                <div id="form-message" role="alert" aria-live="polite" aria-atomic="true"></div>
             </aside>
         </div>
     </main>
