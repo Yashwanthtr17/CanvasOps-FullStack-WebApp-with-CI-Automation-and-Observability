@@ -330,6 +330,16 @@ img {
     gap: 1.5rem;
 }
 
+.gallery[aria-busy="true"] {
+    opacity: 0.6;
+}
+
+.painting-artist,
+.painting-title,
+.painting-description {
+    overflow-wrap: break-word;
+}
+
 .painting-card {
     display: flex;
     height: 100%;
