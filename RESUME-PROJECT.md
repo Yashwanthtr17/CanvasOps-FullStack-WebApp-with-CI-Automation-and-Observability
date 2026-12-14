@@ -8,8 +8,8 @@ The app is intentionally simple. The engineering is in everything around it. Tha
 
 ## 1. The resume entry (copy-paste)
 
-**Paintings Hall — Dockerized Full-Stack App with CI/CD & Observability**  
-*Personal Project · Solo · [GitHub](https://github.com/Yashwanthtr17/paintings-hall) · Live Demo: add after deploying*  
+**Paintings Hall — Dockerized Full-Stack App with CI/CD & Observability**<br>
+*Personal Project · Solo · [GitHub](https://github.com/Yashwanthtr17/CanvasOps-FullStack-WebApp-with-CI-Automation-and-Observability) · Live Demo: add after deploying*<br>
 **Tech:** Docker, Docker Compose, Jenkins, PHP 8.2, Apache, PostgreSQL 15, Grafana, Bash, Linux, Git, REST API
 
 - Containerized a PHP 8.2/Apache + PostgreSQL 15 gallery into 3 healthchecked Docker services with automatic schema initialization, dependency-aware startup, and one-command local setup.
