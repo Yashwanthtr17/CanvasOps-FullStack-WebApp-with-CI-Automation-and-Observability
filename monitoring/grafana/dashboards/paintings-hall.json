@@ -1,6 +1,7 @@
 {
   "uid": "paintings-hall-overview",
   "title": "Paintings Hall Overview",
+  "description": "CanvasOps collection analytics and PostgreSQL health, provisioned as code.",
   "tags": ["paintings-hall"],
   "timezone": "browser",
   "editable": true,
@@ -161,7 +162,7 @@
       "id": 8,
       "type": "stat",
       "title": "Database Size",
-      "description": "Total size of the paintings_hall database.",
+      "description": "Total size of the current database.",
       "gridPos": { "h": 4, "w": 4, "x": 16, "y": 0 },
       "datasource": { "type": "postgres", "uid": "paintings-postgres" },
       "targets": [
@@ -390,7 +391,7 @@
         {
           "refId": "A",
           "datasource": { "type": "postgres", "uid": "paintings-postgres" },
-          "rawSql": "SELECT ROUND(100.0 * COUNT(*) FILTER (WHERE image_url IS NOT NULL AND image_url <> '') / COUNT(*), 0) AS \"Images\", ROUND(100.0 * COUNT(*) FILTER (WHERE description IS NOT NULL AND description <> '') / COUNT(*), 0) AS \"Descriptions\", ROUND(100.0 * COUNT(*) FILTER (WHERE year IS NOT NULL) / COUNT(*), 0) AS \"Years\" FROM paintings",
+          "rawSql": "SELECT ROUND(100.0 * COUNT(*) FILTER (WHERE image_url IS NOT NULL AND image_url <> '') / NULLIF(COUNT(*), 0), 0) AS \"Images\", ROUND(100.0 * COUNT(*) FILTER (WHERE description IS NOT NULL AND description <> '') / NULLIF(COUNT(*), 0), 0) AS \"Descriptions\", ROUND(100.0 * COUNT(*) FILTER (WHERE year IS NOT NULL) / NULLIF(COUNT(*), 0), 0) AS \"Years\" FROM paintings",
           "format": "table",
           "rawQuery": true,
           "editorMode": "code"
@@ -486,7 +487,7 @@
     {
       "id": 14,
       "type": "gauge",
-      "title": "Cache Hit Ratio",
+      "title": "PostgreSQL Cache Hit Ratio",
       "description": "Percentage of database reads served from memory instead of disk. Higher is better.",
       "gridPos": { "h": 6, "w": 6, "x": 0, "y": 30 },
       "datasource": { "type": "postgres", "uid": "paintings-postgres" },
@@ -529,7 +530,7 @@
     {
       "id": 15,
       "type": "stat",
-      "title": "Connections",
+      "title": "Database Connections",
       "description": "Active and idle connections to the paintings database.",
       "gridPos": { "h": 6, "w": 6, "x": 6, "y": 30 },
       "datasource": { "type": "postgres", "uid": "paintings-postgres" },
@@ -566,7 +567,7 @@
     {
       "id": 16,
       "type": "stat",
-      "title": "Table Rows",
+      "title": "Paintings Table Rows",
       "description": "Live and dead row versions in the paintings table. Autovacuum cleans up dead rows.",
       "gridPos": { "h": 6, "w": 6, "x": 12, "y": 30 },
       "datasource": { "type": "postgres", "uid": "paintings-postgres" },
@@ -603,7 +604,7 @@
     {
       "id": 17,
       "type": "stat",
-      "title": "Last Table Maintenance",
+      "title": "Paintings Table Maintenance",
       "description": "Most recent autovacuum or analyze run on the paintings table.",
       "gridPos": { "h": 6, "w": 6, "x": 18, "y": 30 },
       "datasource": { "type": "postgres", "uid": "paintings-postgres" },
@@ -640,7 +641,7 @@
     {
       "id": 18,
       "type": "stat",
-      "title": "Table Activity",
+      "title": "Paintings Table Activity",
       "description": "Inserts, updates, and deletes since PostgreSQL statistics were last reset (usually container start).",
       "gridPos": { "h": 6, "w": 8, "x": 0, "y": 36 },
       "datasource": { "type": "postgres", "uid": "paintings-postgres" },
@@ -714,7 +715,7 @@
     {
       "id": 20,
       "type": "stat",
-      "title": "Postgres Uptime",
+      "title": "PostgreSQL Uptime",
       "description": "How long the PostgreSQL server has been running.",
       "gridPos": { "h": 6, "w": 8, "x": 16, "y": 36 },
       "datasource": { "type": "postgres", "uid": "paintings-postgres" },
@@ -756,7 +757,7 @@
   },
   "templating": { "list": [] },
   "annotations": { "list": [] },
-  "refresh": "10s",
+  "refresh": "30s",
   "schemaVersion": 39,
   "version": 1,
   "weekStart": "",
