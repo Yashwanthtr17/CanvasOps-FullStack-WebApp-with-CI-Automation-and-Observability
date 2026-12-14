@@ -3,13 +3,18 @@
 .gitattributes
 .env
 .env.*
+.env.ci
 .vscode
 .idea
 **/*.log
 compose-logs.txt
 README.md
-Jenkinsfile
-docker-compose.yml
+RESUME-PROJECT.md
+Project Outcomes
+deploy
+init-db
 monitoring
 tests
 scripts
+*.md
+*.pdf
