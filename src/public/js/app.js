@@ -3,6 +3,10 @@
     const form = document.getElementById('add-painting-form');
     const message = document.getElementById('form-message');
     const submitButton = document.getElementById('submit-button');
+    const statTotal = document.getElementById('stat-total');
+    const statArtists = document.getElementById('stat-artists');
+    const statYears = document.getElementById('stat-years');
+    const galleryCount = document.getElementById('gallery-count');
     let messageTimer;
 
     function escapeHtml(value) {
@@ -15,12 +19,22 @@
         clearTimeout(messageTimer);
         message.textContent = text;
         message.className = type;
+
+        // Restart the CSS animation when messages appear back-to-back.
         void message.offsetWidth;
         message.classList.add('show');
 
         messageTimer = setTimeout(() => {
             message.classList.remove('show');
         }, 4000);
+    }
+
+    async function readJson(response) {
+        try {
+            return await response.json();
+        } catch (error) {
+            return {};
+        }
     }
 
     function updateStats(paintings) {
@@ -33,32 +47,33 @@
             .filter((year) => Number.isFinite(year) && year > 0);
         const range = years.length ? Math.min(...years) + '–' + Math.max(...years) : '—';
 
-        document.getElementById('stat-total').textContent = total;
-        document.getElementById('stat-artists').textContent = artists;
-        document.getElementById('stat-years').textContent = range;
-        document.getElementById('gallery-count').textContent =
-            total + (total === 1 ? ' piece' : ' pieces');
+        statTotal.textContent = total;
+        statArtists.textContent = artists;
+        statYears.textContent = range;
+        galleryCount.textContent = total + (total === 1 ? ' piece' : ' pieces');
     }
 
     function cardTemplate(painting) {
+        const id = escapeHtml(String(painting.id || ''));
         const title = escapeHtml(painting.title || '');
         const artist = escapeHtml(painting.artist || '');
-        const year = painting.year ? escapeHtml(String(painting.year)) : '';
+        const hasYear = painting.year !== null && painting.year !== undefined && painting.year !== '';
+        const year = hasYear ? escapeHtml(String(painting.year)) : '';
         const description = painting.description
-            ? escapeHtml(painting.description).replace(/\n/g, '<br>')
+            ? escapeHtml(painting.description).replace(/\r?\n/g, '<br>')
             : '';
         const imageUrl = painting.image_url ? escapeHtml(painting.image_url) : '';
 
         const media = imageUrl
-            ? '<img src="' + imageUrl + '" alt="' + title + '" class="painting-image" loading="lazy">'
+            ? '<img src="' + imageUrl + '" alt="' + title + '" class="painting-image" loading="lazy" decoding="async">'
             : '<div class="painting-image-placeholder">No image</div>';
         const deleteButton =
-            '<button type="button" class="painting-delete" data-id="' + escapeHtml(String(painting.id || '')) + '" ' +
+            '<button type="button" class="painting-delete" data-id="' + id + '" ' +
             'aria-label="Delete ' + title + '" title="Delete painting">' +
             '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>' +
             '</button>';
 
-        return '<article class="painting-card" data-id="' + escapeHtml(String(painting.id || '')) + '">' +
+        return '<article class="painting-card" data-id="' + id + '">' +
             '<div class="painting-media">' +
             media +
             deleteButton +
@@ -83,14 +98,13 @@
     }
 
     async function loadPaintings() {
+        gallery.setAttribute('aria-busy', 'true');
+
         try {
             const response = await fetch('paintings.php', { cache: 'no-store' });
-            if (!response.ok) {
-                throw new Error('Failed to load paintings');
-            }
+            const data = await readJson(response);
 
-            const data = await response.json();
-            if (!data.success) {
+            if (!response.ok || !data.success) {
                 throw new Error(data.error || 'Failed to load paintings');
             }
 
@@ -101,6 +115,8 @@
             gallery.innerHTML =
                 '<div class="empty-state empty-state-error"><strong>Unable to load paintings</strong>Please try again later.</div>';
             console.error(error);
+        } finally {
+            gallery.setAttribute('aria-busy', 'false');
         }
     }
 
@@ -121,18 +137,19 @@
             const response = await fetch('paintings.php?id=' + encodeURIComponent(id), {
                 method: 'DELETE',
             });
-            const data = await response.json();
+            const data = await readJson(response);
 
             if (!response.ok || !data.success) {
                 throw new Error(data.error || 'Failed to delete painting');
             }
-
-            showMessage('Painting deleted.', 'success');
-            await loadPaintings();
         } catch (error) {
             showMessage(error.message || 'Could not delete painting.', 'error');
             button.disabled = false;
+            return;
         }
+
+        showMessage('Painting deleted.', 'success');
+        await loadPaintings();
     });
 
     form.addEventListener('submit', async (event) => {
@@ -152,6 +169,13 @@
             return;
         }
 
+        // The form is novalidate so the custom message stays consistent;
+        // check the browser's built-in URL and number rules here.
+        if (!form.checkValidity()) {
+            form.reportValidity();
+            return;
+        }
+
         submitButton.disabled = true;
         submitButton.textContent = 'Adding...';
 
@@ -161,7 +185,7 @@
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(payload),
             });
-            const data = await response.json();
+            const data = await readJson(response);
 
             if (!response.ok || !data.success) {
                 throw new Error(data.error || 'Failed to add painting');
@@ -178,5 +202,9 @@
         }
     });
 
-    loadPaintings();
+    // The server already rendered the first gallery, so do not fetch it again.
+    // Only retry automatically when server-side rendering failed.
+    if (gallery.querySelector('.empty-state-error')) {
+        loadPaintings();
+    }
 })();
