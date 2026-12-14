@@ -32,13 +32,16 @@ Railway's managed Postgres does **not** run the `init-db` folder automatically, 
 ```sql
 CREATE TABLE IF NOT EXISTS paintings (
     id SERIAL PRIMARY KEY,
-    title VARCHAR(255) NOT NULL,
-    artist VARCHAR(255) NOT NULL,
-    year INTEGER,
+    title VARCHAR(255) NOT NULL CHECK (char_length(btrim(title)) > 0),
+    artist VARCHAR(255) NOT NULL CHECK (char_length(btrim(artist)) > 0),
+    year INTEGER CHECK (year IS NULL OR (year BETWEEN 0 AND 9999)),
     image_url TEXT,
     description TEXT,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
+
+CREATE INDEX IF NOT EXISTS idx_paintings_created_at
+    ON paintings (created_at DESC);
 ```
 
 4. Run it, then verify:
@@ -52,7 +55,7 @@ You should get `0`.
 ## 3. Deploy the app
 
 1. Click **+ New** → **GitHub Repo**.
-2. Choose `Yashwanthtr17/paintings-hall` and branch `master`.
+2. Choose `Yashwanthtr17/CanvasOps-FullStack-WebApp-with-CI-Automation-and-Observability` and branch `master`.
 3. Railway should detect the root `Dockerfile` automatically. If it does not, open **Settings → Build** and set the Dockerfile path to `Dockerfile`.
 4. Open the **Variables** tab → **Raw Editor** and paste:
 
@@ -118,7 +121,7 @@ Expected:
 - `"success":true` from the API
 - `"database":"ok"` from Grafana
 
-Then add a painting in the app and check the **Recent Paintings** panel in Grafana. It refreshes every 10 seconds.
+Then add a painting in the app and check the **Recent Paintings** panel in Grafana. It refreshes every 30 seconds by default.
 
 ## 6. Put the links on your resume and README
 
