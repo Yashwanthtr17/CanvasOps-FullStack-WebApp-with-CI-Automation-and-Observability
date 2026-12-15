@@ -1,6 +1,6 @@
 # CanvasOps Optimization Report
 
-**Project:** CanvasOps (Paintings Hall)  
+**Project:** CanvasOps — Full-Stack Web App with CI Automation & Observability<br>
 **Repository:** `Yashwanthtr17/CanvasOps-FullStack-WebApp-with-CI-Automation-and-Observability`  
 **Baseline commit:** `dff674b` on `master`  
 **Report date:** 2026-12-15  
@@ -97,7 +97,7 @@ The script remains idempotent (`CREATE TABLE IF NOT EXISTS`, `CREATE INDEX IF NO
 
 | File | Change |
 |---|---|
-| `monitoring/grafana/dashboards/paintings-hall.json` | `NULLIF(COUNT(*), 0)` in the completeness query; dashboard description; clearer panel titles; 30 s refresh |
+| `monitoring/grafana/dashboards/canvasops.json` | `NULLIF(COUNT(*), 0)` in the completeness query; dashboard description; clearer panel titles; 30 s refresh |
 | `monitoring/grafana/provisioning/dashboards/dashboard.yml` | Provisioning refresh interval 10 s → 30 s |
 
 All 20 panels and their panel IDs are preserved. The datasource UID, database queries, and provisioning layout are unchanged.
@@ -233,7 +233,7 @@ The local stack was stopped with `docker compose down` (no `-v`), so the local d
 - **Three containers:** app, database, Grafana.
 - **Six Jenkins stages** with the same purpose.
 - **Exactly 18 smoke tests.**
-- **Exactly 20 Grafana panels**, same dashboard UID `paintings-hall-overview`.
+- **Exactly 20 Grafana panels**, same dashboard UID `canvasops-overview`.
 - **API methods and success/error shapes** (`GET`, `POST`, `DELETE`; 400/404/405 behavior; POST success remains HTTP 200).
 - **Automatic initialization** on a fresh volume.
 - **Healthchecks, provisioning, persistent volume, CI isolation, temporary credentials, log archiving, and cleanup.**
@@ -290,7 +290,7 @@ To inspect the Grafana dashboard:
 
 ```bash
 curl -u "$GRAFANA_ADMIN_USER:$GRAFANA_ADMIN_PASSWORD" \
-  http://localhost:3000/api/dashboards/uid/paintings-hall-overview
+  http://localhost:3000/api/dashboards/uid/canvasops-overview
 ```
 
 ---
@@ -304,7 +304,7 @@ curl -u "$GRAFANA_ADMIN_USER:$GRAFANA_ADMIN_PASSWORD" \
 | `Jenkinsfile` | Modified | Six stages call reusable `ci.sh` phases; guarded cleanup/log archival |
 | `apache/security.conf` | Added | Headers, version hiding, trace disabled, no directory listing |
 | `init-db/01-schema.sql` | Modified | Constraints, `NOT NULL` created_at, created_at index |
-| `monitoring/grafana/dashboards/paintings-hall.json` | Modified | Divide-by-zero fix, description, clearer titles, 30 s refresh |
+| `monitoring/grafana/dashboards/canvasops.json` | Modified | Divide-by-zero fix, description, clearer titles, 30 s refresh |
 | `monitoring/grafana/provisioning/dashboards/dashboard.yml` | Modified | 30 s provisioning refresh |
 | `scripts/ci.sh` | Modified | Single CI implementation with phase subcommands and guarded cleanup |
 | `tests/smoke.sh` | Modified | Still 18 tests; safer helpers, timeouts, cleanup |

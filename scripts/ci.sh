@@ -15,7 +15,7 @@ unset DB_NAME DB_USER DB_PASSWORD DB_SSLMODE \
     GRAFANA_ADMIN_USER GRAFANA_ADMIN_PASSWORD \
     APP_PORT GRAFANA_PORT DB_PORT 2>/dev/null || true
 
-readonly COMPOSE_PROJECT_NAME="paintings-hall-ci"
+readonly COMPOSE_PROJECT_NAME="canvasops-ci"
 export COMPOSE_PROJECT_NAME
 readonly CI_ENV_FILE=".env.ci"
 readonly LOG_FILE="compose-logs.txt"
@@ -74,7 +74,7 @@ prepare_environment() {
     umask 077
 
     cat > "${CI_ENV_FILE}" <<EOF
-DB_NAME=paintings_hall-db
+DB_NAME=canvasops-db
 DB_USER=yashu
 DB_PASSWORD=$(generate_password)
 GRAFANA_ADMIN_USER=yashu

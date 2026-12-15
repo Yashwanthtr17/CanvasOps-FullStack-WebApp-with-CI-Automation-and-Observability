@@ -1,4 +1,4 @@
-# CanvasOps — Paintings Hall
+# CanvasOps — Full-Stack Web App with CI Automation & Observability
 
 CanvasOps is a small painting gallery built to demonstrate **end-to-end delivery**: a real web app, a database, automated tests, a CI pipeline, and monitoring provisioned as code.
 
@@ -81,7 +81,7 @@ CanvasOps-FullStack-WebApp-with-CI-Automation-and-Observability/
 │   └── grafana/
 │       ├── Dockerfile             # Railway-only Grafana image
 │       ├── dashboards/
-│       │   └── paintings-hall.json # 20-panel dashboard
+│       │   └── canvasops.json      # 20-panel dashboard
 │       └── provisioning/
 │           ├── dashboards/dashboard.yml
 │           └── datasources/datasource.yml
@@ -116,7 +116,7 @@ CanvasOps-FullStack-WebApp-with-CI-Automation-and-Observability/
 | `scripts/ci.sh` | One implementation used both locally and by Jenkins |
 | `Jenkinsfile` | Six visible stages; each calls one `ci.sh` phase |
 | `tests/smoke.sh` | 18 app/API/Grafana checks with a cleanup trap |
-| `monitoring/grafana/dashboards/paintings-hall.json` | Versioned 20-panel dashboard |
+| `monitoring/grafana/dashboards/canvasops.json` | Versioned 20-panel dashboard |
 
 ---
 
@@ -193,6 +193,8 @@ docker compose down -v   # stop containers and delete the database volume
 
 `down -v` is destructive. Use it only when you intentionally want a fresh database.
 
+> **Upgrading from the old `paintings-hall` project name?** The Compose project, network, volume, and database are now named `canvasops*`, so data in the old volume is not reused. Back up anything you need, then remove the old stack with `docker compose -p paintings-hall down -v`. The renamed stack initializes a fresh database on its first start.
+
 ---
 
 ## 5. Environment variables
@@ -202,7 +204,7 @@ docker compose down -v   # stop containers and delete the database volume
 | `APP_PORT` | No | `8081` | Compose | Host port for the gallery |
 | `GRAFANA_PORT` | No | `3000` | Compose | Host port for Grafana |
 | `DB_PORT` | No | `5432` | Compose | Host port for PostgreSQL (bound to `127.0.0.1`) |
-| `DB_NAME` | No | `paintings_hall-db` | app, db, Grafana | Database name |
+| `DB_NAME` | No | `canvasops-db` | app, db, Grafana | Database name |
 | `DB_USER` | No | `yashu` | app, db, Grafana | Database user |
 | `DB_PASSWORD` | **Yes** | — | app, db, Grafana | Database password; Compose refuses to start without it |
 | `DB_SSLMODE` | No | `disable` | app, Grafana | `require` for managed PostgreSQL such as Railway |
@@ -314,7 +316,7 @@ The `Jenkinsfile` has six visible stages. Every stage calls a single reusable sc
 
 The CI stack uses:
 
-- Project name `paintings-hall-ci`
+- Project name `canvasops-ci`
 - Ports `18081` (app), `13000` (Grafana), and `15432` (database)
 - Its own Docker volume
 - Fresh random passwords in `.env.ci`
@@ -335,7 +337,7 @@ It does not touch the local Compose project or its volume.
 
 Jenkins needs Docker, Git, Bash, curl, and the **Git** and **Pipeline** plugins. To create the job:
 
-1. **New Item** → Pipeline → name it `paintings-hall`.
+1. **New Item** → Pipeline → name it `canvasops`.
 2. Select **Pipeline script from SCM**.
 3. Repository: `https://github.com/Yashwanthtr17/CanvasOps-FullStack-WebApp-with-CI-Automation-and-Observability.git`
 4. Branch: `*/master`
@@ -412,8 +414,8 @@ These are end-to-end smoke tests, not unit tests.
 
 Grafana starts with:
 
-- A provisioned PostgreSQL datasource named `paintings-postgres`
-- The **Paintings Hall Overview** dashboard, set as the home dashboard
+- A provisioned PostgreSQL datasource named `canvasops-postgres`
+- The **CanvasOps Overview** dashboard, set as the home dashboard
 - A 30-second default refresh (the previous default was 10 seconds)
 
 The dashboard keeps all 20 panels:
@@ -481,6 +483,7 @@ Full details: [OPTIMIZATION-REPORT.md](OPTIMIZATION-REPORT.md).
 |---|---|---|
 | `DB_PASSWORD must be set in .env` | `.env` missing or password empty | Copy `.env.example` to `.env` and set a value |
 | `GRAFANA_ADMIN_PASSWORD must be set in .env` | Grafana password empty | Set it in `.env` |
+| Old `paintings-hall` containers still exist | The project was renamed to `canvasops` | Remove the old stack once with `docker compose -p paintings-hall down -v`, then start the renamed stack |
 | `port is already allocated` | Another process uses 8081/3000/5432 | Change `APP_PORT`, `GRAFANA_PORT`, or `DB_PORT` in `.env` |
 | CI fails on ports 18081/13000/15432 | Another process is using a CI port | Set `CI_APP_PORT`, `CI_GRAFANA_PORT`, or `CI_DB_PORT` |
 | App returns 500 | Database not ready, wrong credentials, or schema missing | `docker compose logs --tail=50 app db`; verify `.env` and schema |

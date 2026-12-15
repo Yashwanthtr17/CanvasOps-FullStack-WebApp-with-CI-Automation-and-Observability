@@ -1,4 +1,4 @@
-# Resume Kit — Paintings Hall
+# Resume Kit — CanvasOps
 
 > **Positioning:** Do not sell an art gallery. Sell **end-to-end delivery** — containerization, CI/CD, automated testing, and observability built around a real web app.
 
@@ -8,7 +8,7 @@ The app is intentionally simple. The engineering is in everything around it. Tha
 
 ## 1. The resume entry (copy-paste)
 
-**Paintings Hall — Dockerized Full-Stack App with CI/CD & Observability**<br>
+**CanvasOps — Dockerized Full-Stack Web App with CI/CD & Observability**<br>
 *Personal Project · Solo · [GitHub](https://github.com/Yashwanthtr17/CanvasOps-FullStack-WebApp-with-CI-Automation-and-Observability) · Live Demo: add after deploying*<br>
 **Tech:** Docker, Docker Compose, Jenkins, PHP 8.2, Apache, PostgreSQL 15, Grafana, Bash, Linux, Git, REST API
 
@@ -27,7 +27,7 @@ The app is intentionally simple. The engineering is in everything around it. Tha
 
 | Use | Title | Why |
 |---|---|---|
-| **Recommended for resume** | **Paintings Hall — Dockerized Full-Stack App with CI/CD & Observability** | Clear, keyword-rich, honest |
+| **Recommended for resume** | **CanvasOps — Dockerized Full-Stack Web App with CI/CD & Observability** | Clear, keyword-rich, honest |
 | DevOps-heavy roles | **GalleryOps — End-to-End CI/CD & Observability for a Containerized Web App** | Product-style name; leads with the engineering |
 | ATS-heavy applications | **Containerized PHP/PostgreSQL Web App with Jenkins CI/CD and Grafana Monitoring** | Maximum keyword matching |
 | LinkedIn / portfolio | **From Commit to Dashboard: Building a Repeatable Delivery Pipeline for a Dockerized Web App** | Story-driven; good for a post or case study |
@@ -73,7 +73,7 @@ Containerized PHP + PostgreSQL gallery with a 6-stage Jenkins CI/CD pipeline, 18
 
 ## 5. The 30-second pitch (HR / recruiter round)
 
-> “Paintings Hall is a small gallery web app I used to practice end-to-end delivery. It runs as three Docker containers — PHP/Apache, PostgreSQL, and Grafana — with healthchecks so they start in the right order. A six-stage Jenkins pipeline builds it, checks the code, spins up a completely isolated copy with temporary passwords, runs 18 smoke tests, archives the logs, and cleans everything up. Grafana is provisioned entirely from code with a 20-panel dashboard for database health. The app is simple on purpose; the project is really about repeatable, observable delivery.”
+> “CanvasOps is a small gallery web app I used to practice end-to-end delivery. It runs as three Docker containers — PHP/Apache, PostgreSQL, and Grafana — with healthchecks so they start in the right order. A six-stage Jenkins pipeline builds it, checks the code, spins up a completely isolated copy with temporary passwords, runs 18 smoke tests, archives the logs, and cleans everything up. Grafana is provisioned entirely from code with a 20-panel dashboard for database health. The app is simple on purpose; the project is really about repeatable, observable delivery.”
 
 **Why this works:** it answers *what*, *how*, and *why* in under 30 seconds, with four concrete numbers (3 services, 6 stages, 18 tests, 20 panels).
 
@@ -293,7 +293,7 @@ Only use “DevOps-focused” if you’re targeting DevOps/cloud roles. For full
 
 ## 13. The one-paragraph version (for a cover letter or LinkedIn “About”)
 
-> I built Paintings Hall to answer one question: can I take a simple app all the way from code to a repeatable, tested, observable deployment? It runs as three Docker services — PHP/Apache, PostgreSQL, and Grafana — with healthchecks and one-command startup. A six-stage Jenkins pipeline builds the image, lints the code, starts an isolated test stack with temporary credentials, runs 18 smoke tests, archives logs, and cleans up automatically. Grafana is provisioned from code with a 20-panel dashboard covering collection analytics and PostgreSQL health. The app is deliberately simple; the project is about the delivery system around it. Next, I’m deploying it to the cloud and adding application-level metrics.
+> I built CanvasOps to answer one question: can I take a simple app all the way from code to a repeatable, tested, observable deployment? It runs as three Docker services — PHP/Apache, PostgreSQL, and Grafana — with healthchecks and one-command startup. A six-stage Jenkins pipeline builds the image, lints the code, starts an isolated test stack with temporary credentials, runs 18 smoke tests, archives logs, and cleans up automatically. Grafana is provisioned from code with a 20-panel dashboard covering collection analytics and PostgreSQL health. The app is deliberately simple; the project is about the delivery system around it. Next, I’m deploying it to the cloud and adding application-level metrics.
 
 ---
 

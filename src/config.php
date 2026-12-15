@@ -11,7 +11,7 @@ function getDb(): PDO
 {
     $host = getenv('DB_HOST') ?: 'db';
     $port = getenv('DB_PORT') ?: '5432';
-    $database = getenv('DB_NAME') ?: 'paintings_hall-db';
+    $database = getenv('DB_NAME') ?: 'canvasops-db';
     $user = getenv('DB_USER') ?: 'yashu';
     $password = getenv('DB_PASSWORD') ?: '';
     $sslMode = getenv('DB_SSLMODE') ?: 'prefer';

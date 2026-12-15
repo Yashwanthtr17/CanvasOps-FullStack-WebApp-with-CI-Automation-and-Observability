@@ -1,4 +1,4 @@
-# Deploy Paintings Hall to Railway
+# Deploy CanvasOps to Railway
 
 Railway runs each container as a separate service. This project needs exactly three:
 
@@ -17,7 +17,7 @@ Railway gives you HTTPS and a `*.up.railway.app` domain automatically.
 ## 1. Create the project and database
 
 1. Sign in at <https://railway.com/dashboard>.
-2. Click **+ New Project** → **Empty Project**. Name it `paintings-hall`.
+2. Click **+ New Project** → **Empty Project**. Name it `canvasops`.
 3. Click **+ New** → **Database** → **PostgreSQL**.
 4. Wait until the Postgres service says **Deployed**. Its default service name is `Postgres`; keep it, because the variable references below use that name.
 
@@ -89,7 +89,7 @@ GF_USERS_ALLOW_SIGN_UP=false
 GF_AUTH_ANONYMOUS_ENABLED=true
 GF_AUTH_ANONYMOUS_ORG_ROLE=Viewer
 GF_SERVER_HTTP_PORT=3000
-GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH=/var/lib/grafana/dashboards/paintings-hall.json
+GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH=/var/lib/grafana/dashboards/canvasops.json
 DB_HOST=${{Postgres.RAILWAY_PRIVATE_DOMAIN}}
 DB_PORT=${{Postgres.PGPORT}}
 DB_NAME=${{Postgres.PGDATABASE}}
@@ -101,7 +101,7 @@ DB_SSLMODE=require
 5. Click **Deploy**.
 6. Open **Settings → Networking → Public Networking** → **Generate Domain**.
 7. If Railway asks for a target port, enter **3000**.
-8. Open the Grafana URL. The **Paintings Hall Overview** dashboard should load without a login because anonymous Viewer access is enabled. Log in with the admin credentials only when you need to edit it.
+8. Open the Grafana URL. The **CanvasOps Overview** dashboard should load without a login because anonymous Viewer access is enabled. Log in with the admin credentials only when you need to edit it.
 
 **No volume is required.** The datasource and dashboard are baked into the image, so Grafana re-provisions them on every start.
 
@@ -152,7 +152,7 @@ If Railway ever asks you to upgrade for managed Postgres, the Hobby plan is the 
 | Grafana says “database connection failed” | `DB_SSLMODE` not set, or Postgres was not ready | Set `DB_SSLMODE=require`, redeploy/restart Grafana |
 | Grafana dashboard missing | Wrong root directory or Dockerfile path | Root directory must be `monitoring/grafana` |
 | Domain shows “target port” error | Wrong port selected | App: `80`; Grafana: `3000` |
-| `${{Postgres...}}` shows as literal text | Postgres service was renamed | Use the actual service name in the reference, e.g. `${{paintings-db.PGHOST}}` |
+| `${{Postgres...}}` shows as literal text | Postgres service was renamed | Use the actual service name in the reference, e.g. `${{canvasops-db.PGHOST}}` |
 | `RAILWAY_PRIVATE_DOMAIN` reference fails | Older Railway environment | Use `${{Postgres.PGHOST}}` instead |
 | First request is very slow | Free plan slept the service | Upgrade to Hobby for always-on, or accept the cold start |
 

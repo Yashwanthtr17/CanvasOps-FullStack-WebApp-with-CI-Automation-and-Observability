@@ -94,18 +94,18 @@ HTML;
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="Paintings Hall — a simple painting gallery built with Docker, PostgreSQL, Jenkins, and Grafana.">
+    <meta name="description" content="CanvasOps — a full-stack painting gallery built with Docker, PostgreSQL, Jenkins, and Grafana.">
     <meta name="theme-color" content="#f6f1e8">
-    <title>Paintings Hall</title>
+    <title>CanvasOps</title>
     <link rel="stylesheet" href="public/css/style.css">
 </head>
 <body>
     <header class="site-header">
         <div class="container header-inner">
             <a class="brand" href="/">
-                <span class="brand-mark" aria-hidden="true">PH</span>
+                <span class="brand-mark" aria-hidden="true">CO</span>
                 <span class="brand-copy">
-                    <span class="brand-name">Paintings Hall</span>
+                    <span class="brand-name">CanvasOps</span>
                     <span class="brand-subtitle">Local DevOps gallery</span>
                 </span>
             </a>
@@ -200,8 +200,8 @@ HTML;
     <footer class="site-footer">
         <div class="container footer-inner">
             <span class="footer-brand">
-                <span class="footer-mark" aria-hidden="true">PH</span>
-                Paintings Hall
+                <span class="footer-mark" aria-hidden="true">CO</span>
+                CanvasOps
             </span>
             <span class="footer-tech">Docker · PostgreSQL · Grafana · Jenkins</span>
         </div>

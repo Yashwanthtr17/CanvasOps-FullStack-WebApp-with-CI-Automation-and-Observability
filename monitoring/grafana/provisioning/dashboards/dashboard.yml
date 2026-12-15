@@ -1,9 +1,9 @@
 apiVersion: 1
 
 providers:
-  - name: 'Paintings Hall Dashboards'
+  - name: 'CanvasOps Dashboards'
     orgId: 1
-    folder: 'Paintings Hall'
+    folder: 'CanvasOps'
     type: file
     disableDeletion: false
     allowUiUpdates: true

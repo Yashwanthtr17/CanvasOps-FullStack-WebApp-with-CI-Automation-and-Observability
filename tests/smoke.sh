@@ -22,13 +22,13 @@ strip_cr() {
     printf '%s' "${1%$'\r'}"
 }
 
-DB_NAME="$(strip_cr "${DB_NAME:-paintings_hall-db}")"
+DB_NAME="$(strip_cr "${DB_NAME:-canvasops-db}")"
 DB_USER="$(strip_cr "${DB_USER:-yashu}")"
 APP_PORT="$(strip_cr "${APP_PORT:-8081}")"
 GRAFANA_PORT="$(strip_cr "${GRAFANA_PORT:-3000}")"
 GRAFANA_ADMIN_USER="$(strip_cr "${GRAFANA_ADMIN_USER:-yashu}")"
 GRAFANA_ADMIN_PASSWORD="$(strip_cr "${GRAFANA_ADMIN_PASSWORD:-}")"
-COMPOSE_PROJECT_NAME="$(strip_cr "${COMPOSE_PROJECT_NAME:-paintings-hall}")"
+COMPOSE_PROJECT_NAME="$(strip_cr "${COMPOSE_PROJECT_NAME:-canvasops}")"
 COMPOSE_ENV_FILE="${COMPOSE_ENV_FILE:-}"
 
 COMPOSE_ARGS=(-p "${COMPOSE_PROJECT_NAME}")
@@ -157,8 +157,8 @@ if [ -n "${GRAFANA_ADMIN_PASSWORD}" ]; then
     GRAFANA_HEALTH="$(request -u "${GRAFANA_ADMIN_USER}:${GRAFANA_ADMIN_PASSWORD}" "${GRAFANA_URL}/api/health" || true)"
     assert_contains "Grafana is healthy" "${GRAFANA_HEALTH}" '"database"[[:space:]]*:[[:space:]]*"ok"'
 
-    DS_HEALTH="$(request -u "${GRAFANA_ADMIN_USER}:${GRAFANA_ADMIN_PASSWORD}" "${GRAFANA_URL}/api/datasources/uid/paintings-postgres/health" || true)"
-    DS_CONFIG="$(request -u "${GRAFANA_ADMIN_USER}:${GRAFANA_ADMIN_PASSWORD}" "${GRAFANA_URL}/api/datasources/uid/paintings-postgres" || true)"
+    DS_HEALTH="$(request -u "${GRAFANA_ADMIN_USER}:${GRAFANA_ADMIN_PASSWORD}" "${GRAFANA_URL}/api/datasources/uid/canvasops-postgres/health" || true)"
+    DS_CONFIG="$(request -u "${GRAFANA_ADMIN_USER}:${GRAFANA_ADMIN_PASSWORD}" "${GRAFANA_URL}/api/datasources/uid/canvasops-postgres" || true)"
     if grep -q '"status":"OK"' <<< "${DS_HEALTH}" \
         && grep -q "\"jsonData\":{[^}]*\"database\":\"${DB_NAME}\"" <<< "${DS_CONFIG}"; then
         pass "Grafana PostgreSQL datasource is healthy"
@@ -166,16 +166,16 @@ if [ -n "${GRAFANA_ADMIN_PASSWORD}" ]; then
         fail "Grafana PostgreSQL datasource is healthy (database '${DB_NAME}' must be set in jsonData)"
     fi
 
-    DASHBOARDS="$(request -u "${GRAFANA_ADMIN_USER}:${GRAFANA_ADMIN_PASSWORD}" "${GRAFANA_URL}/api/search?query=Paintings%20Hall" || true)"
-    assert_contains "Grafana dashboard is provisioned" "${DASHBOARDS}" '"uid":"paintings-hall-overview"'
+    DASHBOARDS="$(request -u "${GRAFANA_ADMIN_USER}:${GRAFANA_ADMIN_PASSWORD}" "${GRAFANA_URL}/api/search?query=CanvasOps" || true)"
+    assert_contains "Grafana dashboard is provisioned" "${DASHBOARDS}" '"uid":"canvasops-overview"'
 
-    DASHBOARD_JSON="$(request -u "${GRAFANA_ADMIN_USER}:${GRAFANA_ADMIN_PASSWORD}" "${GRAFANA_URL}/api/dashboards/uid/paintings-hall-overview" || true)"
+    DASHBOARD_JSON="$(request -u "${GRAFANA_ADMIN_USER}:${GRAFANA_ADMIN_PASSWORD}" "${GRAFANA_URL}/api/dashboards/uid/canvasops-overview" || true)"
     assert_contains "Dashboard contains the Total Paintings panel" "${DASHBOARD_JSON}" '"title":"Total Paintings"'
 
     FROM_MS=$(( ($(date +%s) - 2592000) * 1000 ))
     TO_MS=$(( $(date +%s) * 1000 ))
     QUERY_BODY="$(cat <<JSON
-{"queries":[{"refId":"A","datasource":{"uid":"paintings-postgres"},"rawSql":"SELECT COUNT(*) AS value FROM paintings","format":"table","intervalMs":60000,"maxDataPoints":1000}],"from":"${FROM_MS}","to":"${TO_MS}"}
+{"queries":[{"refId":"A","datasource":{"uid":"canvasops-postgres"},"rawSql":"SELECT COUNT(*) AS value FROM paintings","format":"table","intervalMs":60000,"maxDataPoints":1000}],"from":"${FROM_MS}","to":"${TO_MS}"}
 JSON
 )"
     QUERY_RESPONSE="$(request -u "${GRAFANA_ADMIN_USER}:${GRAFANA_ADMIN_PASSWORD}" \
